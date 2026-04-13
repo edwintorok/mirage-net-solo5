@@ -106,7 +106,6 @@ let disconnect t =
 (* Input a frame, and block if nothing is available *)
 let rec read t buf =
   let process () =
-    let r =
       match
         solo5_net_read t.handle buf.Cstruct.buffer buf.Cstruct.off
           buf.Cstruct.len
@@ -119,10 +118,8 @@ let rec read t buf =
       | SOLO5_R_AGAIN, _ -> Error `Continue
       | SOLO5_R_EINVAL, _ -> Error `Invalid_argument
       | SOLO5_R_EUNSPEC, _ -> Error `Unspecified_error
-    in
-    Lwt.return r
   in
-  process () >>= function
+  match process () with
   | Ok buf -> Lwt.return (Ok buf)
   | Error `Continue ->
       Solo5_os.Main.wait_for_work_on_handle t.handle >>= fun () -> read t buf
